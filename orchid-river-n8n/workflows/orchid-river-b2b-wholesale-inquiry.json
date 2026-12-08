@@ -1,0 +1,437 @@
+{
+  "name": "Orchid River - B2B Wholesale Inquiry",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Orchid River - Wholesale & Distribution Inquiry",
+        "formDescription": "Interested in stocking our perfumes and cosmetics? Tell us about your business and our B2B team will contact you within 24 hours.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Company name",
+              "fieldName": "company_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contact person",
+              "fieldName": "contact_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Business email",
+              "fieldType": "email",
+              "fieldName": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone / WhatsApp",
+              "fieldName": "phone",
+              "placeholder": "+971 50 000 0000",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Country",
+              "fieldName": "country",
+              "placeholder": "e.g. UAE",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Business type",
+              "fieldType": "dropdown",
+              "fieldName": "business_type",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Distributor / Wholesaler"
+                  },
+                  {
+                    "option": "Retail store"
+                  },
+                  {
+                    "option": "Salon / Spa"
+                  },
+                  {
+                    "option": "Online store"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Products or brands of interest",
+              "fieldType": "textarea",
+              "fieldName": "products_interest",
+              "placeholder": "e.g. Arabic oud perfumes, skincare",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Expected monthly order value (AED)",
+              "fieldType": "dropdown",
+              "fieldName": "monthly_volume",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Under 5,000"
+                  },
+                  {
+                    "option": "5,000 - 25,000"
+                  },
+                  {
+                    "option": "25,000 - 100,000"
+                  },
+                  {
+                    "option": "Over 100,000"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Anything else we should know?",
+              "fieldType": "textarea",
+              "fieldName": "message"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Send inquiry",
+          "path": "orchid-river-wholesale",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you! Our wholesale team will contact you within 24 hours."
+            }
+          }
+        }
+      },
+      "id": "48a2ff66-b859-4ae9-b0f2-fab7d571762d",
+      "name": "Wholesale Inquiry Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "company_name",
+              "value": "={{ ($json.company_name ?? $json[\"Company name\"] ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "contact_name",
+              "value": "={{ ($json.contact_name ?? $json[\"Contact person\"] ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "email",
+              "value": "={{ ($json.email ?? $json[\"Business email\"] ?? \"\").trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "phone",
+              "value": "={{ ($json.phone ?? $json[\"Phone / WhatsApp\"] ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "country",
+              "value": "={{ ($json.country ?? $json[\"Country\"] ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "business_type",
+              "value": "={{ $json.business_type ?? $json[\"Business type\"] ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f7",
+              "name": "products_interest",
+              "value": "={{ ($json.products_interest ?? $json[\"Products or brands of interest\"] ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f8",
+              "name": "monthly_volume",
+              "value": "={{ $json.monthly_volume ?? $json[\"Expected monthly order value (AED)\"] ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "f9",
+              "name": "message",
+              "value": "={{ ($json.message ?? $json[\"Anything else we should know?\"] ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f10",
+              "name": "lead_score",
+              "value": "={{ (() => { const v = $json.monthly_volume ?? $json[\"Expected monthly order value (AED)\"] ?? \"\"; const t = $json.business_type ?? $json[\"Business type\"] ?? \"\"; if (v === \"Over 100,000\" || v === \"25,000 - 100,000\" || t === \"Distributor / Wholesaler\") return \"Hot\"; if (v === \"5,000 - 25,000\") return \"Warm\"; return \"Cold\"; })() }}",
+              "type": "string"
+            },
+            {
+              "id": "f11",
+              "name": "status",
+              "value": "New",
+              "type": "string"
+            },
+            {
+              "id": "f12",
+              "name": "submitted_at",
+              "value": "={{ $json.submittedAt ?? $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "836221ea-335d-4af9-b2b4-070b06396558",
+      "name": "Clean and Score Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Orchid River B2B Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "company_name",
+              "displayName": "company_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "contact_name",
+              "displayName": "contact_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "business_type",
+              "displayName": "business_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "products_interest",
+              "displayName": "products_interest",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "monthly_volume",
+              "displayName": "monthly_volume",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "lead_score",
+              "displayName": "lead_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "18fc091f-c01a-46b7-9eff-b82a8257db46",
+      "name": "Save Lead to Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "We received your wholesale inquiry - Orchid River",
+        "message": "=<p>Dear {{ $json.contact_name }},</p><p>Thank you for your interest in becoming an Orchid River B2B partner. We have received the inquiry from <b>{{ $json.company_name }}</b>.</p><p>Our wholesale team will review your request for <i>{{ $json.products_interest }}</i> and contact you within 24 hours with our catalogue, trade pricing and minimum order details.</p><p>Kind regards,<br>Orchid River Beauty Distribution<br>Business Bay, Dubai, UAE</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Orchid River Wholesale"
+        }
+      },
+      "id": "15d2ab2f-ef03-4ff8-970c-4250918e7a6b",
+      "name": "Auto-reply to Buyer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        208
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "SALES_TEAM_EMAIL@example.com",
+        "subject": "={{ $json.lead_score === \"Hot\" ? \"URGENT - \" : \"\" }}New {{ $json.lead_score }} B2B lead: {{ $json.company_name }} ({{ $json.country }})",
+        "message": "=<h3>New wholesale inquiry - {{ $json.lead_score }} lead</h3><table cellpadding=\"4\"><tr><td><b>Company</b></td><td>{{ $json.company_name }}</td></tr><tr><td><b>Contact</b></td><td>{{ $json.contact_name }}</td></tr><tr><td><b>Email</b></td><td>{{ $json.email }}</td></tr><tr><td><b>Phone / WhatsApp</b></td><td>{{ $json.phone }}</td></tr><tr><td><b>Country</b></td><td>{{ $json.country }}</td></tr><tr><td><b>Business type</b></td><td>{{ $json.business_type }}</td></tr><tr><td><b>Products</b></td><td>{{ $json.products_interest }}</td></tr><tr><td><b>Monthly value (AED)</b></td><td>{{ $json.monthly_volume }}</td></tr><tr><td><b>Notes</b></td><td>{{ $json.message }}</td></tr></table><p>{{ $json.lead_score === \"Hot\" ? \"Please contact this lead today.\" : \"Please follow up within 24 hours.\" }}</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Orchid River Lead Bot",
+          "replyTo": "={{ $json.email }}"
+        }
+      },
+      "id": "d7daed49-341a-4acb-9e84-154c2b916a33",
+      "name": "Alert Sales Team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Wholesale Inquiry Form": {
+      "main": [
+        [
+          {
+            "node": "Clean and Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Save Lead to Data Table",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Auto-reply to Buyer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Sales Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {}
+}

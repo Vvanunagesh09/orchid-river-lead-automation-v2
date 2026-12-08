@@ -1,0 +1,677 @@
+{
+  "name": "Orchid River - B2B Lead Research",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Orchid River - Find & Score B2B Leads",
+        "formDescription": "Paste company names (one per line) OR describe the kind of companies to find, in any country. The tool researches each company on the web and scores it Hot, Warm or Cold. Results appear in the Orchid River B2B Leads table.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Company names (one per line)",
+              "fieldName": "company_names",
+              "fieldType": "textarea",
+              "placeholder": "Ajmal Perfumes\nNykaa\nDouglas Germany"
+            },
+            {
+              "fieldLabel": "Or find companies by search",
+              "fieldName": "search_query",
+              "placeholder": "e.g. perfume distributors"
+            },
+            {
+              "fieldLabel": "Target country / region (search only)",
+              "fieldName": "target_region",
+              "placeholder": "e.g. India, Saudi Arabia, Europe, Africa, worldwide"
+            },
+            {
+              "fieldLabel": "How many companies to find (search only)",
+              "fieldName": "max_results",
+              "fieldType": "number",
+              "placeholder": "10"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Start research",
+          "path": "orchid-river-lead-research",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Research started. Open the Orchid River B2B Leads table in n8n after the run finishes. Copy this link into your browser: https://YOUR-INSTANCE.app.n8n.cloud/projects/YOUR_PROJECT_ID/datatables/YOUR_DATA_TABLE_ID"
+            }
+          }
+        }
+      },
+      "id": "97aa63bb-cca0-47ec-ad3f-dcdef178ac93",
+      "name": "Lead Research Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst raw = String(input.company_names || '');\nconst names = raw.split(/\\r?\\n|,/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 1; });\nconst unique = Array.from(new Set(names)).slice(0, 50);\nif (unique.length > 0) {\n  return unique.map(function (n) { return { json: { mode: 'names', company_name: n } }; });\n}\nconst q = String(input.search_query || '').trim();\nconst region = String(input.target_region || '').trim();\nlet max = parseInt(input.max_results, 10);\nif (!max || max < 1) max = 10;\nif (max > 50) max = 50;\nreturn [{ json: { mode: 'search', search_query: q || 'perfume and cosmetics distributors and wholesalers', target_region: region || 'any country worldwide', max_results: max } }];"
+      },
+      "id": "ee94fc5b-0574-4c0f-9876-c31fa47845ca",
+      "name": "Build Company List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.mode }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "search"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0158a62a-2b17-40fa-9b4c-28f5ea3b071b",
+      "name": "Search Mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Use the Tavily web search tool to find up to {{ $json.max_results }} real, currently operating companies matching: \"{{ $json.search_query }}\". Location: {{ $json.target_region }}. Include the location in your search query. Return ONLY a JSON array, no other text, like [{\"company_name\": \"...\", \"website\": \"https://...\"}]. Do not invent companies.",
+        "options": {
+          "systemMessage": "You are a B2B lead finder. Always use the Tavily search tool to look up real companies before answering. Call tavily_search EXACTLY ONCE with max_results 5 and search_depth basic, then answer. Do not run follow-up searches for individual companies or websites; leave website blank if it is not in the snippets. Your ONLY tool is tavily_search. Never call tavily_extract, tavily_crawl, tavily_map or tavily_research; they do not exist here. Answer from the search snippets alone. Only list companies that appear in the search results. Reply with a JSON array only.",
+          "maxIterations": 3
+        }
+      },
+      "id": "2d4ad5e5-e296-4dad-850a-0d09d115e12b",
+      "name": "Find Companies (AI Web Search)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 1000,
+          "temperature": 0.2
+        }
+      },
+      "id": "f6a95972-4164-4cd5-b057-2fbc5bfa297c",
+      "name": "Groq Model (Find)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        688,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "include": "selected",
+        "includeTools": [
+          "tavily_search"
+        ],
+        "options": {}
+      },
+      "id": "eac2fbb9-5d37-4d6b-b789-f49b69fa687a",
+      "name": "find_web_search",
+      "type": "@n8n/mcp-registry.tavily",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first().json;\nlet txt = j.output || j.merged_response || '';\nif (!txt && Array.isArray(j.content)) txt = j.content.filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('\\n');\nconst m = String(txt).match(/\\[[\\s\\S]*\\]/);\nlet list = [];\ntry { list = m ? JSON.parse(m[0]) : []; } catch (e) { list = []; }\nreturn list.filter(function (c) { return c && c.company_name; }).slice(0, 50).map(function (c) {\n  return { json: { mode: 'search', company_name: String(c.company_name).trim(), website_hint: c.website || '' } };\n});"
+      },
+      "id": "d25998fa-ca22-4f8a-a5a0-e562740d9af4",
+      "name": "Split Found Companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research this company: \"{{ $json.company_name }}\"{{ $json.website_hint ? \" (website: \" + $json.website_hint + \")\" : \"\" }}.\nSearch 1: find its official website, country and what it does.\nSearch 2: find its decision maker, e.g. \"{{ $json.company_name }} founder OR CEO OR owner OR managing director OR purchasing manager LinkedIn\".\n\nReturn ONLY a JSON object, no other text:\n{\"company_name\": \"\", \"website\": \"\", \"country\": \"\", \"business_type\": \"Distributor / Wholesaler | Importer | Retail chain | Retail store | Salon / Spa | Online store | Hotel / Hospitality | Other | Unknown\", \"products\": \"\", \"branches\": \"\", \"email\": \"\", \"phone\": \"\", \"instagram\": \"\", \"contact_person\": \"\", \"contact_title\": \"\", \"lead_score\": \"Hot | Warm | Cold\", \"reason\": \"max 20 words\", \"notes\": \"\"}",
+        "options": {
+          "systemMessage": "You are a B2B lead researcher for Orchid River Perfumes and Cosmetics Trading LLC, a perfume and cosmetics distributor based in Business Bay, Dubai, UAE, that sells wholesale and exports to buyers in ANY country worldwide. Call tavily_search EXACTLY TWICE, each time with max_results 3 and search_depth basic: (1) about the company itself; (2) about its decision maker (founder, CEO, owner, managing director, general manager, purchasing / procurement / sourcing manager or brand manager). Then answer from those snippets. Your ONLY tool is tavily_search. Never call tavily_extract, tavily_crawl, tavily_map or tavily_research; they do not exist here.\nContact rules: put a person's name in contact_person ONLY if a snippet clearly says that person works at THIS company; put their job title in contact_title. If unsure, leave both empty. Never invent names, emails or phone numbers.\nScoring rules (location does NOT lower the score; any country is fine):\n- Hot: a perfume, fragrance, cosmetics or beauty DISTRIBUTOR, WHOLESALER, IMPORTER or RETAIL CHAIN (multiple stores), in any country.\n- Warm: a related business that could stock perfumes or cosmetics (single beauty/perfume shop, salon or spa, online beauty store, pharmacy chain, department store, duty-free operator, gift shop, hotel group), in any country.\n- Cold: unrelated business, a direct competitor brand that only sells its own products, or the company cannot be found.\nAlways fill in the company's country. Only report contact details you actually found; use an empty string if unknown. Keep the reason short and factual, e.g. \"Perfume importer and distributor supplying 300 stores in India\". Reply with the JSON object only.",
+          "maxIterations": 5
+        }
+      },
+      "id": "d816f55b-3fa2-4e6b-acd9-8247924452e7",
+      "name": "Research & Score (Key 1)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1700,
+        -260
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "onError": "continueRegularOutput",
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 1000,
+          "temperature": 0.2
+        }
+      },
+      "id": "fac25134-8419-487a-9f54-e181909084fc",
+      "name": "Groq Model (Key 1)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1716,
+        -68
+      ]
+    },
+    {
+      "parameters": {
+        "include": "selected",
+        "includeTools": [
+          "tavily_search"
+        ],
+        "options": {}
+      },
+      "id": "b3a0c026-b258-4f4f-8def-6062798e2878",
+      "name": "web_search_key1",
+      "type": "@n8n/mcp-registry.tavily",
+      "typeVersion": 1.1,
+      "position": [
+        1844,
+        -68
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst batch = $('Loop Over Companies').all();\nconst original = (batch[$itemIndex] || batch[0] || { json: {} }).json;\nlet txt = j.output || j.merged_response || '';\nif (!txt && Array.isArray(j.content)) txt = j.content.filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('\\n');\nconst m = String(txt).match(/\\{[\\s\\S]*\\}/);\nlet r = {};\nlet parsed = false;\ntry { if (m) { r = JSON.parse(m[0]); parsed = true; } } catch (e) { r = {}; }\nconst failed = !!j.error || !parsed;\nconst score = ['Hot', 'Warm', 'Cold'].indexOf(r.lead_score) >= 0 ? r.lead_score : 'Cold';\nconst s = function (v) { return v === undefined || v === null ? '' : String(v).trim(); };\nreturn { json: {\n  company_name: s(r.company_name) || original.company_name,\n  contact_name: s(r.contact_person),\n  contact_title: s(r.contact_title),\n  email: s(r.email).toLowerCase(),\n  phone: s(r.phone),\n  country: s(r.country),\n  business_type: s(r.business_type),\n  products_interest: s(r.products),\n  monthly_volume: '',\n  message: [s(r.branches) ? 'Branches: ' + s(r.branches) : '', s(r.notes), j.error ? 'Research error: ' + s(j.error.message || j.error) : ''].filter(Boolean).join(' | '),\n  lead_score: failed ? '' : score,\n  reason: failed ? 'Research failed - re-run this company' : (s(r.reason) || 'No information found'),\n  website: s(r.website) || s(original.website_hint),\n  instagram: s(r.instagram),\n  source: original.mode === 'search' ? 'Research (search)' : 'Research (list)',\n  status: failed ? 'Retry' : 'New',\n  submitted_at: new Date().toISOString()\n} };"
+      },
+      "id": "c535d88b-48a9-4250-91f0-50a212814c3f",
+      "name": "Parse Research Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Orchid River B2B Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "436f61be-1dbb-4326-a7db-5180fb963d20",
+      "name": "Save Lead to Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "41c0edf1-4cfe-43b4-98da-4be4e957d903",
+      "name": "Loop Over Companies",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1248,
+        80
+      ]
+    },
+    {
+      "id": "8c5fcbbd-622d-4c4e-bdd9-3824fa4bb3ef",
+      "name": "Pick Groq Key",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        80
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $runIndex % 3 }}"
+      }
+    },
+    {
+      "id": "72ed17b0-8d01-4122-9d28-6027aa643f97",
+      "name": "Research & Score (Key 2)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1700,
+        140
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research this company: \"{{ $json.company_name }}\"{{ $json.website_hint ? \" (website: \" + $json.website_hint + \")\" : \"\" }}.\nSearch 1: find its official website, country and what it does.\nSearch 2: find its decision maker, e.g. \"{{ $json.company_name }} founder OR CEO OR owner OR managing director OR purchasing manager LinkedIn\".\n\nReturn ONLY a JSON object, no other text:\n{\"company_name\": \"\", \"website\": \"\", \"country\": \"\", \"business_type\": \"Distributor / Wholesaler | Importer | Retail chain | Retail store | Salon / Spa | Online store | Hotel / Hospitality | Other | Unknown\", \"products\": \"\", \"branches\": \"\", \"email\": \"\", \"phone\": \"\", \"instagram\": \"\", \"contact_person\": \"\", \"contact_title\": \"\", \"lead_score\": \"Hot | Warm | Cold\", \"reason\": \"max 20 words\", \"notes\": \"\"}",
+        "options": {
+          "systemMessage": "You are a B2B lead researcher for Orchid River Perfumes and Cosmetics Trading LLC, a perfume and cosmetics distributor based in Business Bay, Dubai, UAE, that sells wholesale and exports to buyers in ANY country worldwide. Call tavily_search EXACTLY TWICE, each time with max_results 3 and search_depth basic: (1) about the company itself; (2) about its decision maker (founder, CEO, owner, managing director, general manager, purchasing / procurement / sourcing manager or brand manager). Then answer from those snippets. Your ONLY tool is tavily_search. Never call tavily_extract, tavily_crawl, tavily_map or tavily_research; they do not exist here.\nContact rules: put a person's name in contact_person ONLY if a snippet clearly says that person works at THIS company; put their job title in contact_title. If unsure, leave both empty. Never invent names, emails or phone numbers.\nScoring rules (location does NOT lower the score; any country is fine):\n- Hot: a perfume, fragrance, cosmetics or beauty DISTRIBUTOR, WHOLESALER, IMPORTER or RETAIL CHAIN (multiple stores), in any country.\n- Warm: a related business that could stock perfumes or cosmetics (single beauty/perfume shop, salon or spa, online beauty store, pharmacy chain, department store, duty-free operator, gift shop, hotel group), in any country.\n- Cold: unrelated business, a direct competitor brand that only sells its own products, or the company cannot be found.\nAlways fill in the company's country. Only report contact details you actually found; use an empty string if unknown. Keep the reason short and factual, e.g. \"Perfume importer and distributor supplying 300 stores in India\". Reply with the JSON object only.",
+          "maxIterations": 5
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "ac6515c9-2ec3-4dd9-979d-a1015830a794",
+      "name": "Research & Score (Key 3)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1700,
+        540
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research this company: \"{{ $json.company_name }}\"{{ $json.website_hint ? \" (website: \" + $json.website_hint + \")\" : \"\" }}.\nSearch 1: find its official website, country and what it does.\nSearch 2: find its decision maker, e.g. \"{{ $json.company_name }} founder OR CEO OR owner OR managing director OR purchasing manager LinkedIn\".\n\nReturn ONLY a JSON object, no other text:\n{\"company_name\": \"\", \"website\": \"\", \"country\": \"\", \"business_type\": \"Distributor / Wholesaler | Importer | Retail chain | Retail store | Salon / Spa | Online store | Hotel / Hospitality | Other | Unknown\", \"products\": \"\", \"branches\": \"\", \"email\": \"\", \"phone\": \"\", \"instagram\": \"\", \"contact_person\": \"\", \"contact_title\": \"\", \"lead_score\": \"Hot | Warm | Cold\", \"reason\": \"max 20 words\", \"notes\": \"\"}",
+        "options": {
+          "systemMessage": "You are a B2B lead researcher for Orchid River Perfumes and Cosmetics Trading LLC, a perfume and cosmetics distributor based in Business Bay, Dubai, UAE, that sells wholesale and exports to buyers in ANY country worldwide. Call tavily_search EXACTLY TWICE, each time with max_results 3 and search_depth basic: (1) about the company itself; (2) about its decision maker (founder, CEO, owner, managing director, general manager, purchasing / procurement / sourcing manager or brand manager). Then answer from those snippets. Your ONLY tool is tavily_search. Never call tavily_extract, tavily_crawl, tavily_map or tavily_research; they do not exist here.\nContact rules: put a person's name in contact_person ONLY if a snippet clearly says that person works at THIS company; put their job title in contact_title. If unsure, leave both empty. Never invent names, emails or phone numbers.\nScoring rules (location does NOT lower the score; any country is fine):\n- Hot: a perfume, fragrance, cosmetics or beauty DISTRIBUTOR, WHOLESALER, IMPORTER or RETAIL CHAIN (multiple stores), in any country.\n- Warm: a related business that could stock perfumes or cosmetics (single beauty/perfume shop, salon or spa, online beauty store, pharmacy chain, department store, duty-free operator, gift shop, hotel group), in any country.\n- Cold: unrelated business, a direct competitor brand that only sells its own products, or the company cannot be found.\nAlways fill in the company's country. Only report contact details you actually found; use an empty string if unknown. Keep the reason short and factual, e.g. \"Perfume importer and distributor supplying 300 stores in India\". Reply with the JSON object only.",
+          "maxIterations": 5
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "fe653737-aae4-427e-8800-366eb3e21e22",
+      "name": "Groq Model (Key 2)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1716,
+        332
+      ],
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 1000,
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "b90410bb-3c94-4c48-8f8e-efee5cd3e20b",
+      "name": "Groq Model (Key 3)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1716,
+        732
+      ],
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 1000,
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "7db41dad-e40f-408d-a78f-fcc54104aa3d",
+      "name": "web_search_key2",
+      "type": "@n8n/mcp-registry.tavily",
+      "typeVersion": 1.1,
+      "position": [
+        1844,
+        332
+      ],
+      "parameters": {
+        "include": "selected",
+        "includeTools": [
+          "tavily_search"
+        ],
+        "options": {}
+      }
+    },
+    {
+      "id": "e2bdeace-40ae-46e1-933a-88066eec12ad",
+      "name": "web_search_key3",
+      "type": "@n8n/mcp-registry.tavily",
+      "typeVersion": 1.1,
+      "position": [
+        1844,
+        732
+      ],
+      "parameters": {
+        "include": "selected",
+        "includeTools": [
+          "tavily_search"
+        ],
+        "options": {}
+      }
+    },
+    {
+      "id": "fcf33e19-e6d6-4acd-9627-74488a09d4c7",
+      "name": "Pause (Groq limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2540,
+        140
+      ],
+      "parameters": {
+        "amount": 15,
+        "resume": "timeInterval",
+        "unit": "seconds"
+      }
+    }
+  ],
+  "connections": {
+    "Lead Research Form": {
+      "main": [
+        [
+          {
+            "node": "Build Company List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Company List": {
+      "main": [
+        [
+          {
+            "node": "Search Mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Mode?": {
+      "main": [
+        [
+          {
+            "node": "Find Companies (AI Web Search)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Companies (AI Web Search)": {
+      "main": [
+        [
+          {
+            "node": "Split Found Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Find)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Find Companies (AI Web Search)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find_web_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Find Companies (AI Web Search)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Found Companies": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Research Result": {
+      "main": [
+        [
+          {
+            "node": "Save Lead to Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research & Score (Key 1)": {
+      "main": [
+        [
+          {
+            "node": "Parse Research Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Key 1)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research & Score (Key 1)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_search_key1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research & Score (Key 1)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Companies": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Pick Groq Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Groq Key": {
+      "main": [
+        [
+          {
+            "node": "Research & Score (Key 1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Research & Score (Key 2)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Research & Score (Key 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Key 2)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research & Score (Key 2)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Key 3)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research & Score (Key 3)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_search_key2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research & Score (Key 2)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_search_key3": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research & Score (Key 3)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research & Score (Key 2)": {
+      "main": [
+        [
+          {
+            "node": "Parse Research Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research & Score (Key 3)": {
+      "main": [
+        [
+          {
+            "node": "Parse Research Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead to Data Table": {
+      "main": [
+        [
+          {
+            "node": "Pause (Groq limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause (Groq limit)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {}
+}

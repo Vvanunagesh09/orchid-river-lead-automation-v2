@@ -1,0 +1,18 @@
+# Never commit secrets or raw n8n exports that still contain credentials
+.env
+.env.*
+*.credentials.json
+credentials/
+raw/
+*.raw.json
+
+# Lead data (contains business contact details)
+exports/
+*.xlsx
+*.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
